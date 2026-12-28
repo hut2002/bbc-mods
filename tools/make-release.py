@@ -51,13 +51,32 @@ def main() -> None:
     ap.add_argument("--runtime", type=pathlib.Path, default=None, help="Legacy mode: extra runtime files under bin/")
     a = ap.parse_args()
 
+    # Preflight required files before opening the archive or updating catalogs.
+    # Plugin paths are flattened into bin/mods on case-insensitive Windows.
+    if a.universal:
+        if not a.loader or not a.payload:
+            ap.error("--universal requires --loader and --payload")
+        for label, path in (("loader", a.loader), ("payload", a.payload)):
+            if not path.is_file():
+                ap.error(f"{label} is not a file: {path}")
+        seen = set()
+        for plugin in a.plugin:
+            if not plugin.is_file():
+                ap.error(f"plugin is not a file: {plugin}")
+            key = plugin.name.casefold()
+            if key in seen:
+                ap.error(f"duplicate plugin filename: {plugin.name}")
+            seen.add(key)
+    elif not a.exe:
+        ap.error("Provide either --universal (--loader + --payload) or --exe")
+    elif not a.exe.is_file():
+        ap.error(f"exe is not a file: {a.exe}")
+
     a.out.mkdir(parents=True, exist_ok=True)
     cat_path = HERE / "manager" / "catalog.json"
     cat = json.loads(cat_path.read_text(encoding="utf-8"))
 
     if a.universal:
-        if not a.loader or not a.payload:
-            raise SystemExit("--universal requires --loader and --payload")
         name = f"bbc-mods-universal-{a.version}.zip"
         zpath = a.out / name
         with zipfile.ZipFile(zpath, "w") as z:
@@ -143,8 +162,6 @@ def main() -> None:
         print(f"payload sha256 {cat['universal']['payload_sha256']}")
         return
 
-    if not a.exe:
-        raise SystemExit("Provide either --universal (--loader + --payload) or --exe")
     name = f"bbc-launcher-{a.version}.zip"
     zpath = a.out / name
     with zipfile.ZipFile(zpath, "w") as z:

@@ -36,3 +36,13 @@ jobs:
         run: cargo test --manifest-path tools/pester-ui-patcher/Cargo.toml
       - name: Test manager
         run: cargo test --manifest-path manager/Cargo.toml
+
+  release-packager:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test release packaging
+        run: python -m unittest discover -s tests -p test_make_release.py -v
