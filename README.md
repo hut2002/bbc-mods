@@ -325,3 +325,8 @@ and drop the `.dll` into `<launcher folder>\bin\mods\` (LARP) or `<launcher fold
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+
+## Release packaging development
+
+See the [release packager contributor guide](docs/release-packager.md) for the CLI contract, catalog fields, and standalone regression tests.
